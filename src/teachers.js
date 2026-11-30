@@ -132,6 +132,11 @@ const ISTVAN_EXCUSES = [
   'ALMOST DONE!',
 ];
 
+const CARA_MUTTERINGS = [
+  'IT FEELS LIKE A\nTERRA ORBIS DAY!',
+  'DODGEBALL\nAFTER RECESS!',
+];
+
 // Shuffle all 4 teacher IDs at match start so Morning, Lunch, and Afternoon each feature a different teacher
 export function createYardDutySchedule(rng = Math.random) {
   const ids = TEACHER_PROFILES.map((t) => t.id);
@@ -192,6 +197,7 @@ export function createYardTeacher(teacherId, court, rng = Math.random) {
     hitReactTimer: 0,
     calloutCooldown: 0,
     homeworkCooldown: 90,
+    mutterCooldown: 150 + Math.floor(rng() * 130),
     pendingIstvanReply: 0,
     pendingIstvanTarget: null,
     pendingIstvanReplyText: null,
@@ -322,6 +328,7 @@ export function updateYardTeacher(teacher, game) {
   if (teacher.hitReactTimer > 0) teacher.hitReactTimer--;
   if (teacher.calloutCooldown > 0) teacher.calloutCooldown--;
   if (teacher.homeworkCooldown > 0) teacher.homeworkCooldown--;
+  if (teacher.mutterCooldown > 0) teacher.mutterCooldown--;
 
   // Deliver Istvan's paired punchline (e.g. "ORANGE, LEMON... APPLE PIE!") or nervous homework excuse!
   if (teacher.pendingIstvanReply > 0) {
@@ -360,6 +367,14 @@ export function updateYardTeacher(teacher, game) {
       const lmag = Math.hypot(ldx, ldy) || 1;
       teacher.facingX = ldx / lmag;
       teacher.facingY = ldy / lmag;
+
+      // Mr. Cara periodically mutters to himself while watching the basketball players!
+      if (teacher.mutterCooldown <= 0 && teacher.calloutCooldown <= 0) {
+        const mutter = CARA_MUTTERINGS[Math.floor(Math.random() * CARA_MUTTERINGS.length)];
+        game.addCallout(teacher.x, teacher.y - 25, mutter, '#f5e4b8', 74);
+        teacher.mutterCooldown = 360 + Math.floor(Math.random() * 200);
+        teacher.calloutCooldown = 120;
+      }
 
       teacher.pauseTimer--;
       if (teacher.pauseTimer <= 0) {

@@ -13,14 +13,14 @@ import {
   stepBallPhysics,
 } from '../src/physics.js';
 import { FootHockeyGame } from '../src/game.js';
-import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=18';
+import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=19';
 import { SICUT_CERVUS_SCORE } from '../src/music/sicut-cervus.js';
 import {
   TEACHER_PROFILES,
   createYardDutySchedule,
   createYardTeacher,
   updateYardTeacher,
-} from '../src/teachers.js?v=18';
+} from '../src/teachers.js?v=19';
 import { GLORIA_VIII_SCORE } from '../src/music/gloria-viii.js';
 import { SALVE_REGINA_SCORE } from '../src/music/salve-regina.js';
 import { WIDOR_TOCCATA_SCORE } from '../src/music/widor-toccata.js';
@@ -1650,6 +1650,14 @@ test('yard-duty teachers rotate per recess, deflect ball in play, walk dog, watc
   assert.equal(game.yardTeacher.glasses, true);
   assert.equal(game.yardTeacher.hairStyle, 'curly');
   assert.ok(game.yardTeacher.x < 170, 'Mr. Cara should watch the corner basketball games along the left side');
+  game.yardTeacher.mutterCooldown = 0;
+  game.yardTeacher.calloutCooldown = 0;
+  game.callouts = [];
+  updateYardTeacher(game.yardTeacher, game);
+  assert.ok(
+    game.callouts.some((c) => c.text.includes('TERRA ORBIS') || c.text.includes('DODGEBALL')),
+    'Mr. Cara should mutter about Terra Orbis or Dodgeball while watching corner hoops'
+  );
 
   // 4) Mr. Sowerby: heavy-set with brown hair, paces the periphery mirroring Istvan and hounds him for his homework!
   game.yardTeacher = createYardTeacher('sowerby', game.court, () => 0.1); // bottom promenade (y ~ 390..408)
