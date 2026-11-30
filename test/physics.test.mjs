@@ -13,8 +13,14 @@ import {
   stepBallPhysics,
 } from '../src/physics.js';
 import { FootHockeyGame } from '../src/game.js';
-import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=16';
+import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=17';
 import { SICUT_CERVUS_SCORE } from '../src/music/sicut-cervus.js';
+import {
+  TEACHER_PROFILES,
+  createYardDutySchedule,
+  createYardTeacher,
+  updateYardTeacher,
+} from '../src/teachers.js?v=17';
 import { GLORIA_VIII_SCORE } from '../src/music/gloria-viii.js';
 import { SALVE_REGINA_SCORE } from '../src/music/salve-regina.js';
 import { WIDOR_TOCCATA_SCORE } from '../src/music/widor-toccata.js';
@@ -1492,6 +1498,8 @@ test('classmate personality quirks: Adam cherry-picks, Daniel stays down & hogs 
   const topNet = game.getAttackNet('home');
   arpad.x = topNet.centerX;
   arpad.y = topNet.lineCoord + 220;
+  arpad.vx = 0;
+  arpad.vy = 0;
   arpad.aiDecisionCooldown = 0;
   arpad.stunTimer = 0;
   game.ball.owner = arpad;
@@ -1582,4 +1590,96 @@ test('classmate personality quirks: Adam cherry-picks, Daniel stays down & hogs 
   for (let i = 0; i < 30; i++) averyGame.update();
   const endCageDist = Math.hypot(avery.x - rightCage.lineCoord, avery.y - rightCage.centerY);
   assert.ok(endCageDist < startCageDist - 25, 'AI Avery should crash toward the wire cage when a teammate has the ball');
+});
+
+test('yard-duty teachers rotate per recess, deflect ball in play, walk dog, watch hoops, and hound Istvan for homework', () => {
+  // Schedule rotates cleanly across all 4 unnamed teacher profiles with 3 distinct teachers per match
+  const sched = createYardDutySchedule();
+  assert.equal(sched.length, 4);
+  assert.equal(new Set(sched).size, 4);
+  assert.equal(TEACHER_PROFILES.length, 4);
+
+  const game = new FootHockeyGame();
+  game.startNewMatch(false, {
+    homeNames: ['ISTVAN', 'ADAM', 'BLAIR', 'LOWELL'],
+    awayNames: ['PONESSE', 'DEREK', 'STEVE', 'MASANGKAY'],
+  });
+  game.state = 'PLAYING';
+  const istvan = game.players.find((p) => p.name === 'ISTVAN');
+
+  // 1) M. L. Rouselle: getting hit by the tennis ball deflects it and yells "HEY! THIS IS NOT A FISH MARKET!"
+  game.yardTeacher = createYardTeacher('l_rouselle', game.court);
+  game.yardTeacher.x = 260;
+  game.yardTeacher.y = 220;
+  game.yardTeacher.hitCooldown = 0;
+  game.yardTeacher.calloutCooldown = 0;
+  game.callouts = [];
+  game.ball.owner = null;
+  game.ball.x = 254;
+  game.ball.y = 220;
+  game.ball.z = 10;
+  game.ball.vx = 4.2;
+  game.ball.vy = 0;
+  updateYardTeacher(game.yardTeacher, game);
+  assert.ok(game.ball.vx < 0, 'Tennis ball should deflect back off the yard-duty teacher');
+  assert.ok(
+    game.callouts.some((c) => c.text === 'HEY! THIS IS NOT\nA FISH MARKET!'),
+    'M. L. Rouselle should emit a clean two-line "HEY! THIS IS NOT\\nA FISH MARKET!" callout when hit'
+  );
+
+  // 2) M. D. Rouselle: walks his mid-sized scruffy white dog on a leash, and dog reacts when ball rolls near
+  game.yardTeacher = createYardTeacher('d_rouselle', game.court);
+  assert.ok(game.yardTeacher.dog, 'M. D. Rouselle should have his scruffy white dog');
+  game.callouts = [];
+  game.ball.owner = null;
+  game.ball.x = game.yardTeacher.dog.x + 22;
+  game.ball.y = game.yardTeacher.dog.y;
+  game.ball.z = 2;
+  game.ball.vx = 0;
+  game.ball.vy = 0;
+  game.yardTeacher.dog.barkCooldown = 0;
+  updateYardTeacher(game.yardTeacher, game);
+  assert.ok(game.yardTeacher.dog.tugTimer > 0, 'Scruffy white dog should react/tug toward nearby tennis ball');
+  assert.ok(
+    game.callouts.some((c) => c.text === 'WOOF!'),
+    'Scruffy white dog should bark WOOF! when the tennis ball is close'
+  );
+
+  // 3) Mr. Cara: tall Italian with curly hair & glasses watching the corner basketball players on the left side
+  game.yardTeacher = createYardTeacher('cara', game.court);
+  assert.equal(game.yardTeacher.glasses, true);
+  assert.equal(game.yardTeacher.hairStyle, 'curly');
+  assert.ok(game.yardTeacher.x < 170, 'Mr. Cara should watch the corner basketball games along the left side');
+
+  // 4) Mr. Sowerby: heavy-set with brown hair, paces the periphery mirroring Istvan and hounds him for his homework!
+  game.yardTeacher = createYardTeacher('sowerby', game.court, () => 0.1); // bottom promenade (y ~ 390..408)
+  assert.equal(game.yardTeacher.beefy, true);
+  game.yardTeacher.pathIndex = 0;
+  game.yardTeacher.x = 320;
+  game.yardTeacher.y = 406;
+  game.yardTeacher.homeworkCooldown = 0;
+  game.yardTeacher.calloutCooldown = 0;
+  istvan.x = 220;
+  istvan.y = 330;
+  game.callouts = [];
+  const startDist = Math.hypot(game.yardTeacher.x - istvan.x, game.yardTeacher.y - istvan.y);
+  for (let i = 0; i < 15; i++) updateYardTeacher(game.yardTeacher, game);
+  const endDist = Math.hypot(game.yardTeacher.x - istvan.x, game.yardTeacher.y - istvan.y);
+  assert.ok(endDist < startDist, 'Mr. Sowerby should pace along the periphery toward Istvan');
+  assert.ok(game.yardTeacher.y >= 380, 'Mr. Sowerby should stay on the periphery rather than cutting up the middle');
+  assert.ok(
+    game.callouts.some((c) => c.text.includes('HOMEWORK') || c.text.includes('HAND IT IN')),
+    'Mr. Sowerby should hound Istvan for his homework from the sideline when Istvan is nearby'
+  );
+
+  // 5) Options toggle: YARD DUTY can be turned OFF/ON cleanly!
+  assert.equal(game.teachersEnabled, true);
+  game.toggleTeachers();
+  assert.equal(game.teachersEnabled, false);
+  assert.equal(game.yardTeacher, null, 'Disabling Yard Duty should clear the active teacher');
+  game.startNewMatch(false);
+  assert.equal(game.yardTeacher, null, 'New matches started with Yard Duty OFF should not spawn a teacher');
+  game.toggleTeachers();
+  assert.equal(game.teachersEnabled, true);
+  assert.ok(game.yardTeacher, 'Re-enabling Yard Duty should spawn a teacher again');
 });

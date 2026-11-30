@@ -1,7 +1,14 @@
 import { MATCH, PHYSICS, RECESS_PERIODS, SCREEN_H, SCREEN_W, SHOT, VIEW_H } from './constants.js';
 import { createBond66Court } from './courts.js';
 import { createCornerBasketballGames, updateCornerBasketball } from './basketball.js';
-import { CLASSMATES, TEAMS, buildCustomTeams, draftRecessTeams } from './roster.js?v=16';
+import {
+  clearTeacherFromFaceoff,
+  createYardDutySchedule,
+  createYardTeacher,
+  notifyTeacherCommotion,
+  updateYardTeacher,
+} from './teachers.js?v=17';
+import { CLASSMATES, TEAMS, buildCustomTeams, draftRecessTeams } from './roster.js?v=17';
 import { MUSIC_TRACKS, pickBootChant, sound } from './audio.js?v=16';
 import { MARCELLI_AMEN_TIMING } from './music/marcelli-amen.js';
 import {
@@ -14,7 +21,7 @@ import {
   recordBallTouch,
   stepBallPhysics,
 } from './physics.js';
-import { updateGoalie, updateSkaterAI } from './ai.js?v=16';
+import { updateGoalie, updateSkaterAI } from './ai.js?v=17';
 
 function createEmptyTeamStats() {
   return {
@@ -83,6 +90,8 @@ export class FootHockeyGame {
     this.undraftedPlayers = TEAMS.undrafted || [];
     this.hoopsGames = createCornerBasketballGames(this.court, this.undraftedPlayers);
     this.hoops = this.hoopsGames[0];
+    this.yardDutySchedule = createYardDutySchedule();
+    this.yardTeacher = createYardTeacher(this.yardDutySchedule[0], this.court);
     this.snowflakes = this.createSnowflakes();
 
     // Input states
@@ -95,6 +104,7 @@ export class FootHockeyGame {
     this.uniformMode = 'default'; // 'default' (maroon shirt, tie, blue pants) | 'dress' (optional blazer dress uniform)
     this.weather = 'clear';       // 'clear' (blacktop, left-wall checks only) | 'snow' (white slippery snow, checks legal everywhere!)
     this.rotateLunchView = true;  // Optional: rotate 66 Bond 90° CCW during Lunch Recess so Home always shoots UP!
+    this.teachersEnabled = true;  // Optional: unnamed SMCS yard-duty teachers supervising on the periphery!
     this.isDemo = false;          // True during CPU-vs-CPU Arcade Demo / Attract Mode
     this.titleIdleFrames = 0;     // Auto-launches Demo Mode after ~10s idle on Title Screen
     this.crtEnabled = true;
@@ -185,6 +195,19 @@ export class FootHockeyGame {
     const label = this.rotateLunchView ? 'LUNCH CAM: ROTATE' : 'LUNCH CAM: FIXED';
     this.addCallout(this.ball.x, this.ball.y - 16, label, '#ffd84d');
     return this.rotateLunchView;
+  }
+
+  toggleTeachers() {
+    this.teachersEnabled = !this.teachersEnabled;
+    if (this.teachersEnabled) {
+      const sched = this.yardDutySchedule || createYardDutySchedule();
+      this.yardDutySchedule = sched;
+      this.yardTeacher = createYardTeacher(sched[(this.period - 1) % sched.length], this.court);
+    } else {
+      this.yardTeacher = null;
+    }
+    sound.playMenuSelect();
+    return this.teachersEnabled;
   }
 
   getAttackNet(team) {
@@ -291,6 +314,8 @@ export class FootHockeyGame {
     this.callouts = [];
     this.hoopsGames = createCornerBasketballGames(this.court, this.undraftedPlayers);
     this.hoops = this.hoopsGames[0];
+    this.yardDutySchedule = createYardDutySchedule();
+    this.yardTeacher = this.teachersEnabled ? createYardTeacher(this.yardDutySchedule[0], this.court) : null;
     this.startFaceoff(true); // Show the starting lineups card at the beginning of each match!
     sound.playRecessBell();
   }
@@ -301,6 +326,7 @@ export class FootHockeyGame {
 
   startFaceoff(showLineups = false) {
     this.resetPositionsForFaceoff();
+    clearTeacherFromFaceoff(this.yardTeacher, this.court);
     this.restartTeam = null;
     this.state = 'FACEOFF';
     this.showLineups = Boolean(showLineups);
@@ -793,21 +819,24 @@ export class FootHockeyGame {
         this.toggleRotateLunchView();
         break;
       case 3:
+        this.toggleTeachers();
+        break;
+      case 4:
         sound.cycleMusicTrack();
         sound.playMenuSelect();
         break;
-      case 4:
+      case 5:
         sound.toggleMusic();
         sound.playMenuSelect();
         break;
-      case 5:
+      case 6:
         sound.toggleMute();
         break;
-      case 6:
+      case 7:
         this.toggleCrt();
         sound.playMenuSelect();
         break;
-      case 7:
+      case 8:
         this.returnToTitle();
         break;
       default:
@@ -1045,7 +1074,7 @@ export class FootHockeyGame {
     }
 
     if (this.state === 'OPTIONS') {
-      const OPTION_COUNT = 8;
+      const OPTION_COUNT = 9;
       if (input.menuUpPressed) {
         this.optionsCursor = (this.optionsCursor - 1 + OPTION_COUNT) % OPTION_COUNT;
         sound.playMenuSelect();
@@ -1259,6 +1288,14 @@ export class FootHockeyGame {
       if (this.stateTimer <= 0 && (input.startPressed || input.kickPressed || input.passPressed || autoNext)) {
         this.period++;
         this.clockFrames = this.getCurrentPeriodInfo().seconds * 60;
+        // Rotate to a different unnamed yard-duty teacher for the new recess period (if enabled in Options)!
+        if (this.teachersEnabled) {
+          const sched = this.yardDutySchedule || createYardDutySchedule();
+          const nextTeacherId = sched[(this.period - 1) % sched.length];
+          this.yardTeacher = createYardTeacher(nextTeacherId, this.court);
+        } else {
+          this.yardTeacher = null;
+        }
         this.startFaceoff();
         sound.playRecessBell();
       }
@@ -1456,6 +1493,11 @@ export class FootHockeyGame {
     // Update both live corner basketball games (top-left & lower-left) & check in-play interference!
     for (const h of this.hoopsGames) {
       updateCornerBasketball(h, this);
+    }
+
+    // Update unnamed yard-duty teacher supervising this recess (if enabled in Options)
+    if (this.teachersEnabled && this.yardTeacher) {
+      updateYardTeacher(this.yardTeacher, this);
     }
 
     // Step 2.5D tennis ball physics & check goal across 66 Bond's asymmetrical nets!
@@ -1790,6 +1832,7 @@ export class FootHockeyGame {
     }
 
     this.addCallout(attackNet.lineCoord - 24, p.y - 18, 'NO GOAL! KICKED CAGE!', '#ff8c42');
+    notifyTeacherCommotion(this.yardTeacher, attackNet.lineCoord - 14, p.y, this);
     return 'caught';
   }
 
@@ -1961,6 +2004,7 @@ export class FootHockeyGame {
         startedCrying ? 'WAHHH!!' : targetOpp.staysDown ? 'OW!! STILL DOWN!' : nearLeftWall ? 'BOARDED!' : 'BODY CHECK!',
         startedCrying ? '#6fd6ff' : '#ff6d2e'
       );
+      notifyTeacherCommotion(this.yardTeacher, targetOpp.x, targetOpp.y, this);
 
       // Pop the tennis ball loose if the checked player had it!
       if (ball.owner === targetOpp) {
@@ -2231,6 +2275,14 @@ export class FootHockeyGame {
     }
   }
 
+  onTeacherHit(x, y, label = null) {
+    sound.playBounce(0.75);
+    this.spawnParticles(x, y - 6, '#e9eef4', 5);
+    if (label) {
+      this.addCallout(x, y - 22, label, '#ffe84d', 52);
+    }
+  }
+
   onGoalieSave(g, type, shooterTeam = null, shooterPlayer = null) {
     const oppTeam = g.team === 'home' ? 'away' : 'home';
     // Only credit a Shot on Goal & Save when stopping an opponent's shot (not a teammate's back-pass!)
@@ -2279,8 +2331,10 @@ export class FootHockeyGame {
 
   addCallout(x, y, text, color, life = 44) {
     const bounds = this.court.bounds;
+    const maxLineLen = Math.max(...String(text).split('\n').map((l) => l.length));
+    const padX = Math.max(26, Math.min(82, Math.ceil((maxLineLen * 6) / 2) + 4));
     this.callouts.push({
-      x: Math.max(bounds.left + 26, Math.min(bounds.right - 26, x)),
+      x: Math.max(bounds.left + padX, Math.min(bounds.right - padX, x)),
       y: Math.max(bounds.top + 12, Math.min(bounds.bottom - 12, y)),
       text,
       color,

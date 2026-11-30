@@ -1,6 +1,6 @@
 import { HUD_H, MATCH, PALETTE, PHYSICS, RECESS_PERIODS, SCREEN_H, SCREEN_W, SHOT, VIEW_H } from './constants.js';
 import { DEFAULT_COURT } from './courts.js';
-import { CLASSMATES, TEAMS } from './roster.js?v=16';
+import { CLASSMATES, TEAMS } from './roster.js?v=17';
 import {
   drawGoalie,
   drawPassTargetMarker,
@@ -10,7 +10,7 @@ import {
   drawSpectator,
   drawStarRing,
   drawTennisBall,
-} from './sprites.js?v=16';
+} from './sprites.js?v=17';
 import { drawSpinningSmcsCrest } from './smcs-crest.js';
 import { sound } from './audio.js?v=16';
 import { MARCELLI_AMEN_TIMING } from './music/marcelli-amen.js';
@@ -19,6 +19,7 @@ import {
   drawBasketball,
   drawCornerBasketballCourt,
 } from './basketball.js';
+import { drawScruffyDog, drawYardTeacher } from './teachers.js?v=17';
 
 // Pre-generate deterministic asphalt grit specks across the larger 66 Bond blacktop!
 const ASPHALT_SPECKS = [];
@@ -209,6 +210,30 @@ export function renderGame(ctx, game) {
     }
   }
 
+  // Depth-sort the unnamed yard-duty teacher supervising this recess (if enabled in Options!)
+  if (game.teachersEnabled && game.yardTeacher) {
+    const t = game.yardTeacher;
+    const tpos = toView(t.x, t.y);
+    const tfv = toViewVec(t.facingX, t.facingY);
+    const tvv = toViewVec(t.vx, t.vy);
+    const vt = { ...t, x: tpos.x, y: tpos.y, facingX: tfv.x, facingY: tfv.y, vx: tvv.x, vy: tvv.y };
+    drawables.push({
+      y: tpos.y,
+      draw: () => drawYardTeacher(ctx, vt, game.tick, game.weather === 'snow'),
+    });
+    if (t.dog) {
+      const d = t.dog;
+      const dpos = toView(d.x, d.y);
+      const dfv = toViewVec(d.facingX, d.facingY);
+      const dvv = toViewVec(d.vx, d.vy);
+      const vd = { ...d, x: dpos.x, y: dpos.y, facingX: dfv.x, facingY: dfv.y, vx: dvv.x, vy: dvv.y };
+      drawables.push({
+        y: dpos.y,
+        draw: () => drawScruffyDog(ctx, vd, tpos.x, tpos.y, game.tick),
+      });
+    }
+  }
+
   // Depth-sort the chubby kid sitting at the foot of the bottom-right stairs!
   if (game.court.cornerStairs) {
     const cs = game.court.cornerStairs;
@@ -259,10 +284,14 @@ export function renderGame(ctx, game) {
     ctx.fillRect(Math.round(ppos.x), Math.round(ppos.y), pt.size, pt.size);
   }
 
-  // Arcade callouts ("CAUGHT!", "GLOVE SAVE!", "JACKET BLOCK!", "BOARDED!", "HOOPS!")
+  // Arcade callouts ("CAUGHT!", "GLOVE SAVE!", "JACKET BLOCK!", "BOARDED!", "HOOPS!", multi-line teacher lines!)
   for (const c of game.callouts) {
     const cpos = toView(c.x, c.y);
-    drawPixelText(ctx, c.text, cpos.x, cpos.y, c.color, 1, 'center', '#0c0f1a');
+    const lines = String(c.text).split('\n');
+    const startY = cpos.y - (lines.length - 1) * 9;
+    for (let i = 0; i < lines.length; i++) {
+      drawPixelText(ctx, lines[i], cpos.x, startY + i * 9, c.color, 1, 'center', '#0c0f1a');
+    }
   }
 
   ctx.restore();
@@ -1619,6 +1648,11 @@ function renderOptionsScreen(ctx, game) {
       color: '#d9ff2e',
     },
     {
+      label: 'YARD DUTY',
+      value: game.teachersEnabled ? 'ON' : 'OFF',
+      color: game.teachersEnabled ? '#6ef0a4' : '#ff7090',
+    },
+    {
       label: 'MUSIC TRACK',
       value: sound.getMusicTrack().label,
       color: '#9be8ff',
@@ -1648,23 +1682,23 @@ function renderOptionsScreen(ctx, game) {
   const cursor = game.optionsCursor || 0;
   for (let i = 0; i < rows.length; i++) {
     const r = rows[i];
-    const ry = y + 32 + i * 19;
+    const ry = y + 29 + i * 17;
     const selected = cursor === i;
     if (selected) {
       ctx.fillStyle = 'rgba(56, 86, 156, 0.55)';
-      ctx.fillRect(x + 10, ry - 3, w - 20, 14);
+      ctx.fillRect(x + 10, ry - 3, w - 20, 13);
       ctx.strokeStyle = '#ffd84d';
       ctx.lineWidth = 1;
-      ctx.strokeRect(x + 10.5, ry - 2.5, w - 21, 13);
-      drawPixelText(ctx, '>', x + 15, ry + 1, '#ffe84d', 1, 'left', null);
+      ctx.strokeRect(x + 10.5, ry - 2.5, w - 21, 12);
+      drawPixelText(ctx, '>', x + 15, ry, '#ffe84d', 1, 'left', null);
     }
 
     if (r.value) {
-      drawPixelText(ctx, r.label, x + 26, ry + 1, selected ? '#ffffff' : '#b4c2e0', 1, 'left', null);
+      drawPixelText(ctx, r.label, x + 26, ry, selected ? '#ffffff' : '#b4c2e0', 1, 'left', null);
       const valDisplay = selected ? `< ${r.value} >` : r.value;
-      drawPixelText(ctx, valDisplay, x + w - 16, ry + 1, r.color, 1, 'right', null);
+      drawPixelText(ctx, valDisplay, x + w - 16, ry, r.color, 1, 'right', null);
     } else {
-      drawPixelText(ctx, r.label, SCREEN_W / 2, ry + 1, selected ? '#d9ff2e' : '#ffe84d', 1, 'center', null);
+      drawPixelText(ctx, r.label, SCREEN_W / 2, ry, selected ? '#d9ff2e' : '#ffe84d', 1, 'center', null);
     }
   }
 
