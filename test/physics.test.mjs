@@ -13,14 +13,14 @@ import {
   stepBallPhysics,
 } from '../src/physics.js';
 import { FootHockeyGame } from '../src/game.js';
-import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=17';
+import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=18';
 import { SICUT_CERVUS_SCORE } from '../src/music/sicut-cervus.js';
 import {
   TEACHER_PROFILES,
   createYardDutySchedule,
   createYardTeacher,
   updateYardTeacher,
-} from '../src/teachers.js?v=17';
+} from '../src/teachers.js?v=18';
 import { GLORIA_VIII_SCORE } from '../src/music/gloria-viii.js';
 import { SALVE_REGINA_SCORE } from '../src/music/salve-regina.js';
 import { WIDOR_TOCCATA_SCORE } from '../src/music/widor-toccata.js';
@@ -1668,8 +1668,10 @@ test('yard-duty teachers rotate per recess, deflect ball in play, walk dog, watc
   assert.ok(endDist < startDist, 'Mr. Sowerby should pace along the periphery toward Istvan');
   assert.ok(game.yardTeacher.y >= 380, 'Mr. Sowerby should stay on the periphery rather than cutting up the middle');
   assert.ok(
-    game.callouts.some((c) => c.text.includes('HOMEWORK') || c.text.includes('HAND IT IN')),
-    'Mr. Sowerby should hound Istvan for his homework from the sideline when Istvan is nearby'
+    game.callouts.some(
+      (c) => c.text.includes('HOMEWORK') || c.text.includes('HAND IT IN') || c.text.includes('CITRUS FRUITS')
+    ),
+    'Mr. Sowerby should hound Istvan about homework or citrus fruits from the sideline when Istvan is nearby'
   );
 
   // 5) Options toggle: YARD DUTY can be turned OFF/ON cleanly!

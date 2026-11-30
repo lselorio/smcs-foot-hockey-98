@@ -118,11 +118,12 @@ const HOOPS_WATCH_SPOTS = [
   { x: 46, y: 294, watchX: 88, watchY: 386 }, // Left sideline just above lower-left hoop
 ];
 
-const HOMEWORK_CALLOUTS = [
-  'WHERE IS YOUR HOMEWORK?!',
-  'ISTVAN! YOUR HOMEWORK!',
-  "I DON'T CARE IF IT'S IN\nSANSKRIT! HAND IT IN!",
-  'HAND IT IN, ISTVAN!',
+const SOWERBY_EXCHANGES = [
+  { prompt: 'WHERE IS YOUR HOMEWORK?!', reply: null },
+  { prompt: 'ISTVAN! YOUR HOMEWORK!', reply: null },
+  { prompt: "I DON'T CARE IF IT'S IN\nSANSKRIT! HAND IT IN!", reply: null },
+  { prompt: 'HAND IT IN, ISTVAN!', reply: null },
+  { prompt: 'ISTVAN, NAME 3\nCITRUS FRUITS...', reply: 'ORANGE, LEMON...\nAPPLE PIE!' },
 ];
 
 const ISTVAN_EXCUSES = [
@@ -193,6 +194,7 @@ export function createYardTeacher(teacherId, court, rng = Math.random) {
     homeworkCooldown: 90,
     pendingIstvanReply: 0,
     pendingIstvanTarget: null,
+    pendingIstvanReplyText: null,
     animOffset: rng() * 6.28,
     dog: null,
   };
@@ -321,14 +323,17 @@ export function updateYardTeacher(teacher, game) {
   if (teacher.calloutCooldown > 0) teacher.calloutCooldown--;
   if (teacher.homeworkCooldown > 0) teacher.homeworkCooldown--;
 
-  // Deliver Istvan's nervous excuse a beat after Mr. Sowerby hounds him!
+  // Deliver Istvan's paired punchline (e.g. "ORANGE, LEMON... APPLE PIE!") or nervous homework excuse!
   if (teacher.pendingIstvanReply > 0) {
     teacher.pendingIstvanReply--;
     if (teacher.pendingIstvanReply === 0 && teacher.pendingIstvanTarget) {
       const target = teacher.pendingIstvanTarget;
-      const excuse = ISTVAN_EXCUSES[Math.floor(Math.random() * ISTVAN_EXCUSES.length)];
-      game.addCallout(target.x, target.y - 18, excuse, '#9be8ff');
+      const replyText =
+        teacher.pendingIstvanReplyText ||
+        ISTVAN_EXCUSES[Math.floor(Math.random() * ISTVAN_EXCUSES.length)];
+      game.addCallout(target.x, target.y - 18, replyText, '#9be8ff', replyText.includes('\n') ? 82 : 54);
       teacher.pendingIstvanTarget = null;
+      teacher.pendingIstvanReplyText = null;
     }
   }
 
@@ -401,12 +406,14 @@ export function updateYardTeacher(teacher, game) {
         teacher.facingY = dy / dist;
       }
       if (dist < 135 && teacher.homeworkCooldown <= 0 && teacher.calloutCooldown <= 0) {
-        const line = HOMEWORK_CALLOUTS[Math.floor(Math.random() * HOMEWORK_CALLOUTS.length)];
-        game.addCallout(teacher.x, teacher.y - 25, line, '#ffe84d', line.includes('\n') ? 76 : 56);
+        const exchange = SOWERBY_EXCHANGES[Math.floor(Math.random() * SOWERBY_EXCHANGES.length)];
+        const line = exchange.prompt;
+        game.addCallout(teacher.x, teacher.y - 25, line, '#ffe84d', line.includes('\n') ? 76 : 62);
         teacher.homeworkCooldown = 270 + Math.floor(Math.random() * 140);
         teacher.calloutCooldown = 120;
-        teacher.pendingIstvanReply = line.includes('\n') ? 54 : 42;
+        teacher.pendingIstvanReply = exchange.reply ? 56 : line.includes('\n') ? 54 : 42;
         teacher.pendingIstvanTarget = istvan;
+        teacher.pendingIstvanReplyText = exchange.reply;
       }
     } else {
       stepGeneralPatrol(teacher, ball);

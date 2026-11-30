@@ -7,8 +7,8 @@ import {
   createYardTeacher,
   notifyTeacherCommotion,
   updateYardTeacher,
-} from './teachers.js?v=17';
-import { CLASSMATES, TEAMS, buildCustomTeams, draftRecessTeams } from './roster.js?v=17';
+} from './teachers.js?v=18';
+import { CLASSMATES, TEAMS, buildCustomTeams, draftRecessTeams } from './roster.js?v=18';
 import { MUSIC_TRACKS, pickBootChant, sound } from './audio.js?v=16';
 import { MARCELLI_AMEN_TIMING } from './music/marcelli-amen.js';
 import {
@@ -21,7 +21,7 @@ import {
   recordBallTouch,
   stepBallPhysics,
 } from './physics.js';
-import { updateGoalie, updateSkaterAI } from './ai.js?v=17';
+import { updateGoalie, updateSkaterAI } from './ai.js?v=18';
 
 function createEmptyTeamStats() {
   return {
