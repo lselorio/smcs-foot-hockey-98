@@ -13,14 +13,14 @@ import {
   stepBallPhysics,
 } from '../src/physics.js';
 import { FootHockeyGame } from '../src/game.js';
-import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=20';
+import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=21';
 import { SICUT_CERVUS_SCORE } from '../src/music/sicut-cervus.js';
 import {
   TEACHER_PROFILES,
   createYardDutySchedule,
   createYardTeacher,
   updateYardTeacher,
-} from '../src/teachers.js?v=20';
+} from '../src/teachers.js?v=21';
 import { GLORIA_VIII_SCORE } from '../src/music/gloria-viii.js';
 import { SALVE_REGINA_SCORE } from '../src/music/salve-regina.js';
 import { WIDOR_TOCCATA_SCORE } from '../src/music/widor-toccata.js';
@@ -854,7 +854,7 @@ test('roster drafts 8 unique St. Michaels classmates into Maroon Uniforms vs Col
 
   // Verify glasses & build traits across the classmates
   const glassesNames = CLASSMATES.filter((c) => c.glasses).map((c) => c.name).sort();
-  assert.deepEqual(glassesNames, ['CHUNG', 'DEREK', 'FIZZ', 'LEN', 'LOUIE', 'LOWELL', 'PAES', 'PATRICK', 'SEAN', 'TAYLOR']);
+  assert.deepEqual(glassesNames, ['CHUNG', 'DEREK', 'FIZZ', 'J-RAY', 'LEN', 'LOUIE', 'LOWELL', 'PAES', 'PATRICK', 'SEAN', 'TAYLOR']);
   assert.deepEqual(CLASSMATES.filter((c) => c.thin).map((c) => c.name).sort(), ['KEVIN', 'KWONG', 'MASANGKAY', 'PAES']);
   assert.deepEqual(CLASSMATES.filter((c) => c.tall).map((c) => c.name).sort(), ['BRENDAN', 'JOHN', 'PONESSE', 'SAM', 'TAYLOR']);
   assert.deepEqual(CLASSMATES.filter((c) => c.short).map((c) => c.name).sort(), ['FIZZ', 'JIMMY', 'LOUIE', 'LOWELL', 'MASANGKAY', 'PATRICK']);

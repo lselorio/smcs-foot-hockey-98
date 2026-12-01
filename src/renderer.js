@@ -1,6 +1,6 @@
 import { HUD_H, MATCH, PALETTE, PHYSICS, RECESS_PERIODS, SCREEN_H, SCREEN_W, SHOT, VIEW_H } from './constants.js';
 import { DEFAULT_COURT } from './courts.js';
-import { CLASSMATES, TEAMS } from './roster.js?v=20';
+import { CLASSMATES, TEAMS } from './roster.js?v=21';
 import {
   drawGoalie,
   drawPassTargetMarker,
@@ -10,7 +10,7 @@ import {
   drawSpectator,
   drawStarRing,
   drawTennisBall,
-} from './sprites.js?v=20';
+} from './sprites.js?v=21';
 import { drawSpinningSmcsCrest } from './smcs-crest.js';
 import { sound } from './audio.js?v=16';
 import { MARCELLI_AMEN_TIMING } from './music/marcelli-amen.js';
@@ -19,7 +19,7 @@ import {
   drawBasketball,
   drawCornerBasketballCourt,
 } from './basketball.js';
-import { drawScruffyDog, drawYardTeacher } from './teachers.js?v=20';
+import { drawScruffyDog, drawYardTeacher } from './teachers.js?v=21';
 
 // Pre-generate deterministic asphalt grit specks across the larger 66 Bond blacktop!
 const ASPHALT_SPECKS = [];

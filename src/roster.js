@@ -388,6 +388,7 @@ export const CLASSMATES = [
     skin: '#7c4c2f',       // Dark brown
     hair: '#151316',
     hairStyle: 'thick',    // Big thick head of hair (not an afro)
+    glasses: true,
     sneakers: '#ffffff',
     gloveColor: '#a65d2a',
     // Solid average player across the board
