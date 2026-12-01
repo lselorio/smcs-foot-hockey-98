@@ -13,14 +13,14 @@ import {
   stepBallPhysics,
 } from '../src/physics.js';
 import { FootHockeyGame } from '../src/game.js';
-import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=19';
+import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=20';
 import { SICUT_CERVUS_SCORE } from '../src/music/sicut-cervus.js';
 import {
   TEACHER_PROFILES,
   createYardDutySchedule,
   createYardTeacher,
   updateYardTeacher,
-} from '../src/teachers.js?v=19';
+} from '../src/teachers.js?v=20';
 import { GLORIA_VIII_SCORE } from '../src/music/gloria-viii.js';
 import { SALVE_REGINA_SCORE } from '../src/music/salve-regina.js';
 import { WIDOR_TOCCATA_SCORE } from '../src/music/widor-toccata.js';
@@ -760,11 +760,16 @@ test('roster drafts 8 unique St. Michaels classmates into Maroon Uniforms vs Col
     'BRINGAS',
     'JAMIE',
     'LOUIE',
+    'SAM',
+    'JOHN',
+    'J-RAY',
+    'GEORGE',
+    'PATRICK',
   ];
   assert.deepEqual(
     CLASSMATES.map((c) => c.name),
     expectedNames,
-    'Master classmate roster should contain all 29 classmates'
+    'Master classmate roster should contain all 34 classmates'
   );
 
   // Verify ISTVAN is strictly the worst player in the game across every attribute by a clear margin!
@@ -809,6 +814,15 @@ test('roster drafts 8 unique St. Michaels classmates into Maroon Uniforms vs Col
   const bringas = CLASSMATES.find((c) => c.name === 'BRINGAS');
   assert.equal(bringas.hairStyle, 'bald', 'Bringas should have the bald hairstyle');
   assert.ok(bringas.stats.speed > 1.65 && bringas.stats.speed < 1.78 && bringas.stats.control < 0.78, 'Bringas should have mediocre stats');
+  const sam = CLASSMATES.find((c) => c.name === 'SAM');
+  const john = CLASSMATES.find((c) => c.name === 'JOHN');
+  const jray = CLASSMATES.find((c) => c.name === 'J-RAY');
+  const george = CLASSMATES.find((c) => c.name === 'GEORGE');
+  const patrick = CLASSMATES.find((c) => c.name === 'PATRICK');
+  assert.ok(sam.stats.speed > john.stats.speed && sam.stats.control > john.stats.control, 'John should be worse than Sam');
+  assert.equal(jray.hairStyle, 'thick', 'J-Ray should have the thick big-head-of-hair style');
+  assert.ok(jray.stats.control >= 0.80 && george.stats.control >= 0.80, 'J-Ray and George should be average players');
+  assert.ok(Math.abs(patrick.stats.speed - fizz.stats.speed) <= 0.05, 'Patrick should be right around Fizz level');
   assert.equal(rich.preferredRole, 'HOOPS', 'Rich should be a permanent corner hoops regular');
   assert.equal(ernie.preferredRole, 'HOOPS', 'Ernie should be a permanent corner hoops regular');
   assert.equal(sanford.preferredRole, 'HOOPS', 'Sanford should be a permanent corner hoops regular');
@@ -840,10 +854,10 @@ test('roster drafts 8 unique St. Michaels classmates into Maroon Uniforms vs Col
 
   // Verify glasses & build traits across the classmates
   const glassesNames = CLASSMATES.filter((c) => c.glasses).map((c) => c.name).sort();
-  assert.deepEqual(glassesNames, ['CHUNG', 'DEREK', 'FIZZ', 'LEN', 'LOUIE', 'LOWELL', 'PAES', 'SEAN', 'TAYLOR']);
+  assert.deepEqual(glassesNames, ['CHUNG', 'DEREK', 'FIZZ', 'LEN', 'LOUIE', 'LOWELL', 'PAES', 'PATRICK', 'SEAN', 'TAYLOR']);
   assert.deepEqual(CLASSMATES.filter((c) => c.thin).map((c) => c.name).sort(), ['KEVIN', 'KWONG', 'MASANGKAY', 'PAES']);
-  assert.deepEqual(CLASSMATES.filter((c) => c.tall).map((c) => c.name).sort(), ['BRENDAN', 'PONESSE', 'TAYLOR']);
-  assert.deepEqual(CLASSMATES.filter((c) => c.short).map((c) => c.name).sort(), ['FIZZ', 'JIMMY', 'LOUIE', 'LOWELL', 'MASANGKAY']);
+  assert.deepEqual(CLASSMATES.filter((c) => c.tall).map((c) => c.name).sort(), ['BRENDAN', 'JOHN', 'PONESSE', 'SAM', 'TAYLOR']);
+  assert.deepEqual(CLASSMATES.filter((c) => c.short).map((c) => c.name).sort(), ['FIZZ', 'JIMMY', 'LOUIE', 'LOWELL', 'MASANGKAY', 'PATRICK']);
   assert.deepEqual(CLASSMATES.filter((c) => c.beefy).map((c) => c.name).sort(), ['BAKER', 'BRENDAN', 'ISTVAN']);
 
   const allNames = [...homePlayers, ...awayPlayers].map((p) => p.name);

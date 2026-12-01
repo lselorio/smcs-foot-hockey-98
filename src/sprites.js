@@ -1,5 +1,5 @@
 import { PALETTE, GOAL } from './constants.js';
-import { UNIFORM_COLORS, resolveUniformKit } from './roster.js?v=19';
+import { UNIFORM_COLORS, resolveUniformKit } from './roster.js?v=20';
 
 // Crisp 5x7 16-bit arcade pixel font (uppercase, digits, punctuation)
 const FONT_5X7 = {
@@ -505,6 +505,15 @@ export function drawSkater(ctx, p, team, tick, uniformMode = 'default') {
     ctx.fillRect(x + 4 + hw, hy, 2, 4); // ponytail
   } else if (p.hairStyle === 'buzz') {
     ctx.fillRect(x - 4 - hw, hy - 1, 8 + hw * 2, 2);
+  } else if (p.hairStyle === 'thick') {
+    // Big voluminous swept head of hair (full top & layered sides, NOT a round afro)
+    ctx.fillStyle = '#12151f';
+    ctx.fillRect(x - 6 - hw, hy - 3, 12 + hw * 2, 5);
+    ctx.fillStyle = p.hair;
+    ctx.fillRect(x - 5 - hw, hy - 3, 10 + hw * 2, 4);
+    ctx.fillRect(x - 4 - hw, hy - 4, 8 + hw * 2, 1);
+    ctx.fillRect(x - 5 - hw, hy + 1, 2, 2);
+    ctx.fillRect(x + 3 + hw, hy + 1, 2, 2);
   } else {
     ctx.fillRect(x - 4 - hw, hy - 2, 8 + hw * 2, 3);
     ctx.fillRect(x - 4 - hw, hy, 2, 2);
@@ -759,6 +768,14 @@ export function drawGoalie(ctx, g, team, tick, uniformMode = 'default') {
     ctx.fillRect(gx - 5 - hw, hy - 2, 10 + hw * 2, 3);
     ctx.fillStyle = team.trim;
     ctx.fillRect(gx - 2, hy, 6, 1);
+  } else if (g.hairStyle === 'thick') {
+    ctx.fillStyle = '#12151f';
+    ctx.fillRect(gx - 6 - hw, hy - 3, 12 + hw * 2, 5);
+    ctx.fillStyle = g.hair;
+    ctx.fillRect(gx - 5 - hw, hy - 3, 10 + hw * 2, 4);
+    ctx.fillRect(gx - 4 - hw, hy - 4, 8 + hw * 2, 1);
+    ctx.fillRect(gx - 5 - hw, hy + 1, 2, 2);
+    ctx.fillRect(gx + 3 + hw, hy + 1, 2, 2);
   } else {
     ctx.fillStyle = g.hair;
     ctx.fillRect(gx - 4 - hw, hy - 2, 8 + hw * 2, 3);

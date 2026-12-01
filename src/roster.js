@@ -361,6 +361,60 @@ export const CLASSMATES = [
     // Short, glasses, right around Fizz level (still well ahead of Istvan)
     stats: { speed: 1.63, kick: 4.48, control: 0.67, hands: 0.66, reflex: 0.65, checking: 0.62 },
   },
+  {
+    name: 'SAM',
+    tall: true,
+    skin: '#f5ccb0',       // White
+    hair: '#8f3f24',       // Brown-red (auburn) hair
+    hairStyle: 'part',
+    sneakers: '#232836',
+    gloveColor: '#8c4b22',
+    // Tall, not especially athletic
+    stats: { speed: 1.69, kick: 4.68, control: 0.71, hands: 0.70, reflex: 0.69, checking: 0.72 },
+  },
+  {
+    name: 'JOHN',
+    tall: true,
+    skin: '#f3c8a6',       // White
+    hair: '#5c3b20',       // Brown hair
+    hairStyle: 'part',
+    sneakers: '#e8ecf4',
+    gloveColor: '#7a3f1a',
+    // Tall, not athletic — noticeably worse than Sam
+    stats: { speed: 1.62, kick: 4.42, control: 0.65, hands: 0.64, reflex: 0.64, checking: 0.66 },
+  },
+  {
+    name: 'J-RAY',
+    skin: '#7c4c2f',       // Dark brown
+    hair: '#151316',
+    hairStyle: 'thick',    // Big thick head of hair (not an afro)
+    sneakers: '#ffffff',
+    gloveColor: '#a65d2a',
+    // Solid average player across the board
+    stats: { speed: 1.82, kick: 5.15, control: 0.83, hands: 0.82, reflex: 0.80, checking: 0.80 },
+  },
+  {
+    name: 'GEORGE',
+    skin: '#f4c8a6',       // White
+    hair: '#59371e',       // Brown hair
+    hairStyle: 'messy',
+    sneakers: '#1d222e',
+    gloveColor: '#8c4b22',
+    // Solid average player across the board
+    stats: { speed: 1.81, kick: 5.18, control: 0.82, hands: 0.82, reflex: 0.80, checking: 0.81 },
+  },
+  {
+    name: 'PATRICK',
+    short: true,
+    skin: '#efca9e',       // Asian
+    hair: '#141316',
+    hairStyle: 'part',
+    glasses: true,
+    sneakers: '#ffffff',
+    gloveColor: '#7a3f1a',
+    // Small, glasses, terrible player — right around Fizz (still well ahead of Istvan)
+    stats: { speed: 1.61, kick: 4.45, control: 0.66, hands: 0.65, reflex: 0.65, checking: 0.61 },
+  },
 ];
 
 function shuffled(arr, rng = Math.random) {
