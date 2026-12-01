@@ -5,7 +5,7 @@
 // and sometimes boot a nearby tennis ball away yelling "HEY!!".
 
 import { PHYSICS } from './constants.js';
-import { UNIFORM_COLORS } from './roster.js';
+import { UNIFORM_COLORS } from './roster.js?v=22';
 
 function createHoopGame({ id, wall, zone, kidTemplates, classmates = [] }) {
   const kids = kidTemplates.map((k, idx) => {
@@ -455,11 +455,10 @@ export function updateCornerBasketball(hoops, game) {
   }
 }
 
-// Draw faded basketball half-court lines + wall-mounted hoop & backboard ('left' wall OR 'bottom' wall!)
-export function drawCornerBasketballCourt(ctx, hoops, isSnow) {
+// Draw faded basketball half-court lines (flat on the asphalt, rotates cleanly with the court!)
+export function drawCornerBasketballCourt(ctx, hoops, isSnow, drawHoop = true) {
   if (!hoops) return;
   const { wall, zone } = hoops;
-  const swish = hoops.netSwishTimer > 0 ? Math.round(Math.sin(hoops.netSwishTimer * 0.9) * 2) : 0;
 
   if (wall === 'left') {
     const wallX = zone.hoopX - 8;
@@ -476,6 +475,48 @@ export function drawCornerBasketballCourt(ctx, hoops, isSnow) {
     ctx.arc(wallX + 10, hy, 56, -Math.PI / 2 + 0.16, Math.PI / 2 - 0.16, false);
     ctx.stroke();
     ctx.restore();
+  } else {
+    // === BOTTOM RED-BRICK WALL COURT LINES (Lower-Left Corner, Facing UP into the yard!) ===
+    const hx = Math.round(zone.hoopX);
+    const wallY = Math.round(zone.hoopY + 6); // Bottom red-brick wall edge (b.bottom = 428)
+
+    ctx.save();
+    ctx.strokeStyle = isSnow ? 'rgba(130, 154, 184, 0.36)' : 'rgba(245, 198, 118, 0.34)';
+    ctx.lineWidth = 1;
+    // Key / paint box extending UP from the bottom red-brick wall
+    ctx.strokeRect(hx - 20, wallY - 44, 40, 44);
+    // Free-throw semi-circle arcing UP
+    ctx.beginPath();
+    ctx.arc(hx, wallY - 44, 16, Math.PI, Math.PI * 2, false);
+    ctx.stroke();
+    // 3-point arc sweeping UP from the bottom wall
+    ctx.beginPath();
+    ctx.arc(hx, wallY - 10, 56, Math.PI + 0.16, Math.PI * 2 - 0.16, false);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  if (drawHoop) {
+    drawCornerBasketballHoop(ctx, hoops, isSnow, (x, y) => ({ x, y }), false);
+  }
+}
+
+// Draw the upright 3D wall-mounted basketball hoop, backboard & hanging net in VIEW space
+// so both hoops stay properly upright (net hanging downward!) even when Lunch Recess rotates the court 90° CCW!
+export function drawCornerBasketballHoop(ctx, hoops, isSnow, toView = (x, y) => ({ x, y }), rotated = false) {
+  if (!hoops) return;
+  const { wall, zone } = hoops;
+  const swish = hoops.netSwishTimer > 0 ? Math.round(Math.sin(hoops.netSwishTimer * 0.9) * 2) : 0;
+
+  // Determine which screen-space wall the hoop is mounted on:
+  // - Unrotated: 'left' stays on LEFT wall; 'bottom' stays on BOTTOM wall
+  // - Rotated 90° CCW (Lunch Recess): 'left' becomes BOTTOM wall; 'bottom' becomes RIGHT wall!
+  const viewWall = rotated ? (wall === 'left' ? 'bottom' : 'right') : wall;
+
+  if (viewWall === 'left') {
+    const pos = toView(zone.hoopX - 8, zone.hoopY);
+    const wallX = Math.round(pos.x);
+    const hy = Math.round(pos.y);
 
     // Ground shadow
     ctx.fillStyle = 'rgba(10, 14, 22, 0.35)';
@@ -515,24 +556,54 @@ export function drawCornerBasketballCourt(ctx, hoops, isSnow) {
     return;
   }
 
-  // === BOTTOM RED-BRICK WALL HOOP (Lower-Left Corner, Facing UP into the yard!) ===
-  const hx = Math.round(zone.hoopX);
-  const wallY = Math.round(zone.hoopY + 6); // Bottom red-brick wall edge (b.bottom = 428)
+  if (viewWall === 'right') {
+    // Rotated Lunch Recess: bottom red-brick wall is now the RIGHT wall, so the hoop faces LEFT & hangs upright!
+    const pos = toView(zone.hoopX, zone.hoopY + 6);
+    const wallX = Math.round(pos.x);
+    const hy = Math.round(pos.y);
 
-  ctx.save();
-  ctx.strokeStyle = isSnow ? 'rgba(130, 154, 184, 0.36)' : 'rgba(245, 198, 118, 0.34)';
-  ctx.lineWidth = 1;
-  // Key / paint box extending UP from the bottom red-brick wall
-  ctx.strokeRect(hx - 20, wallY - 44, 40, 44);
-  // Free-throw semi-circle arcing UP
-  ctx.beginPath();
-  ctx.arc(hx, wallY - 44, 16, Math.PI, Math.PI * 2, false);
-  ctx.stroke();
-  // 3-point arc sweeping UP from the bottom wall
-  ctx.beginPath();
-  ctx.arc(hx, wallY - 10, 56, Math.PI + 0.16, Math.PI * 2 - 0.16, false);
-  ctx.stroke();
-  ctx.restore();
+    // Ground shadow
+    ctx.fillStyle = 'rgba(10, 14, 22, 0.35)';
+    ctx.beginPath();
+    ctx.ellipse(wallX - 10, hy + 2, 7, 4, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Steel wall bracket mounted into the right red-brick wall
+    ctx.fillStyle = '#474f5e';
+    ctx.fillRect(wallX - 3, hy - 24, 13, 3);
+    ctx.fillRect(wallX + 7, hy - 28, 3, 12);
+
+    // White schoolyard backboard standing vertically along the right wall
+    ctx.fillStyle = '#141822';
+    ctx.fillRect(wallX - 7, hy - 34, 6, 22);
+    ctx.fillStyle = '#eef3fa';
+    ctx.fillRect(wallX - 6, hy - 33, 4, 20);
+    ctx.fillStyle = '#c9382b';
+    ctx.fillRect(wallX - 6, hy - 26, 2, 8);
+    if (isSnow) {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(wallX - 7, hy - 35, 6, 2);
+    }
+
+    // Orange basketball rim protruding LEFT
+    ctx.fillStyle = '#1c1008';
+    ctx.fillRect(wallX - 17, hy - 21, 11, 4);
+    ctx.fillStyle = '#eb5e1e';
+    ctx.fillRect(wallX - 16, hy - 20, 10, 2);
+
+    // Hanging chain/string hoop net below the rim
+    ctx.fillStyle = '#d4dde8';
+    ctx.fillRect(wallX - 14 + swish, hy - 18, 1, 7);
+    ctx.fillRect(wallX - 11 + swish, hy - 18, 1, 8);
+    ctx.fillRect(wallX - 8 + swish, hy - 18, 1, 7);
+    ctx.fillRect(wallX - 13 + swish, hy - 14, 5, 1);
+    return;
+  }
+
+  // === BOTTOM WALL HOOP (Unrotated Lower-Left Corner, OR Rotated Top-Left Corner now on Bottom Wall!) ===
+  const pos = wall === 'left' ? toView(zone.hoopX - 8, zone.hoopY) : toView(zone.hoopX, zone.hoopY + 6);
+  const hx = Math.round(pos.x);
+  const wallY = Math.round(pos.y);
 
   // Ground shadow under the bottom-wall hoop
   ctx.fillStyle = 'rgba(10, 14, 22, 0.35)';
@@ -553,12 +624,12 @@ export function drawCornerBasketballCourt(ctx, hoops, isSnow) {
   ctx.fillStyle = '#eb5e1e';
   ctx.fillRect(hx - 6, wallY - 14, 12, 2);
 
-  // Backboard mounted onto the bottom red-brick wall (seen from behind/top in 3/4 view!)
+  // Backboard mounted onto the bottom wall (seen from behind/top in 3/4 view!)
   ctx.fillStyle = '#474f5e';
-  ctx.fillRect(hx - 2, wallY - 8, 4, 12); // steel wall bracket into bottom red brick
+  ctx.fillRect(hx - 2, wallY - 8, 4, 12);
   ctx.fillStyle = '#141822';
   ctx.fillRect(hx - 15, wallY - 10, 30, 8);
-  ctx.fillStyle = '#d8e1ee'; // rear/top white backboard panel
+  ctx.fillStyle = '#d8e1ee';
   ctx.fillRect(hx - 14, wallY - 9, 28, 6);
   ctx.fillStyle = '#9aa6b8';
   ctx.fillRect(hx - 14, wallY - 5, 28, 2);

@@ -1,6 +1,6 @@
 import { HUD_H, MATCH, PALETTE, PHYSICS, RECESS_PERIODS, SCREEN_H, SCREEN_W, SHOT, VIEW_H } from './constants.js';
 import { DEFAULT_COURT } from './courts.js';
-import { CLASSMATES, TEAMS } from './roster.js?v=21';
+import { CLASSMATES, TEAMS } from './roster.js?v=22';
 import {
   drawGoalie,
   drawPassTargetMarker,
@@ -10,7 +10,7 @@ import {
   drawSpectator,
   drawStarRing,
   drawTennisBall,
-} from './sprites.js?v=21';
+} from './sprites.js?v=22';
 import { drawSpinningSmcsCrest } from './smcs-crest.js';
 import { sound } from './audio.js?v=16';
 import { MARCELLI_AMEN_TIMING } from './music/marcelli-amen.js';
@@ -18,8 +18,9 @@ import {
   HOOPS_TEAM_STYLE,
   drawBasketball,
   drawCornerBasketballCourt,
-} from './basketball.js';
-import { drawScruffyDog, drawYardTeacher } from './teachers.js?v=21';
+  drawCornerBasketballHoop,
+} from './basketball.js?v=22';
+import { drawScruffyDog, drawYardTeacher } from './teachers.js?v=22';
 
 // Pre-generate deterministic asphalt grit specks across the larger 66 Bond blacktop!
 const ASPHALT_SPECKS = [];
@@ -206,6 +207,12 @@ export function renderGame(ctx, game) {
       drawables.push({
         y: bbpos.y + 0.5,
         draw: () => drawBasketball(ctx, rotated ? { ...h.bball, x: bbpos.x, y: bbpos.y } : h.bball),
+      });
+      // Draw upright 3D wall-mounted basketball hoop in view space so it NEVER turns sideways on rotated Lunch Recess!
+      const hoopAnchor = h.wall === 'left' ? toView(h.zone.hoopX - 8, h.zone.hoopY) : toView(h.zone.hoopX, h.zone.hoopY + 6);
+      drawables.push({
+        y: hoopAnchor.y + 1,
+        draw: () => drawCornerBasketballHoop(ctx, h, game.weather === 'snow', toView, rotated),
       });
     }
   }
@@ -839,10 +846,10 @@ function drawSchoolyard(ctx, game, rotated = false) {
     }
   }
 
-  // === TOP-LEFT & LOWER-LEFT CORNER BASKETBALL HALF-COURTS & HOOPS (IN PLAY!) ===
+  // === TOP-LEFT & LOWER-LEFT CORNER BASKETBALL HALF-COURT LINES (3D Hoops drawn upright in main pass!) ===
   if (game.hoopsGames) {
     for (const h of game.hoopsGames) {
-      drawCornerBasketballCourt(ctx, h, isSnow);
+      drawCornerBasketballCourt(ctx, h, isSnow, false);
     }
   }
 }

@@ -1,7 +1,7 @@
-import { FootHockeyGame } from './game.js?v=21';
-import { renderGame } from './renderer.js?v=21';
+import { FootHockeyGame } from './game.js?v=22';
+import { renderGame } from './renderer.js?v=22';
 import { sound } from './audio.js?v=16';
-import { initTouchControls } from './touch-controls.js?v=21';
+import { initTouchControls } from './touch-controls.js?v=22';
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');

@@ -1,14 +1,14 @@
 import { MATCH, PHYSICS, RECESS_PERIODS, SCREEN_H, SCREEN_W, SHOT, VIEW_H } from './constants.js';
 import { createBond66Court } from './courts.js';
-import { createCornerBasketballGames, updateCornerBasketball } from './basketball.js';
+import { createCornerBasketballGames, updateCornerBasketball } from './basketball.js?v=22';
 import {
   clearTeacherFromFaceoff,
   createYardDutySchedule,
   createYardTeacher,
   notifyTeacherCommotion,
   updateYardTeacher,
-} from './teachers.js?v=21';
-import { CLASSMATES, TEAMS, buildCustomTeams, draftRecessTeams } from './roster.js?v=21';
+} from './teachers.js?v=22';
+import { CLASSMATES, TEAMS, buildCustomTeams, draftRecessTeams } from './roster.js?v=22';
 import { MUSIC_TRACKS, pickBootChant, sound } from './audio.js?v=16';
 import { MARCELLI_AMEN_TIMING } from './music/marcelli-amen.js';
 import {
@@ -21,7 +21,7 @@ import {
   recordBallTouch,
   stepBallPhysics,
 } from './physics.js';
-import { updateGoalie, updateSkaterAI } from './ai.js?v=21';
+import { updateGoalie, updateSkaterAI } from './ai.js?v=22';
 
 function createEmptyTeamStats() {
   return {
