@@ -5,7 +5,7 @@
 // and sometimes boot a nearby tennis ball away yelling "HEY!!".
 
 import { PHYSICS } from './constants.js';
-import { UNIFORM_COLORS } from './roster.js?v=22';
+import { UNIFORM_COLORS } from './roster.js?v=23';
 
 function createHoopGame({ id, wall, zone, kidTemplates, classmates = [] }) {
   const kids = kidTemplates.map((k, idx) => {

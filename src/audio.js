@@ -99,6 +99,9 @@ class SoundEngine {
     this.bootVoiceBuffer = null;
     this.bootVoiceLoading = false;
     this.bootVoiceSource = null;
+    this.brendanVoiceBuffer = null;
+    this.brendanVoiceLoading = false;
+    this.brendanVoiceSource = null;
     this.bootChantBuffers = new Map();
     this.bootChantsLoading = false;
     this.bootChantSource = null;
@@ -432,6 +435,51 @@ class SoundEngine {
     this.tone(1620, 2460, 0.18, 'triangle', 0.11, 0.44);
   }
 
+  // Ominous 16-bit juggernaut power-up rumble + mastered Microsoft neural announcer "THE EYES OF BRENDAN!"
+  playBrendanEyes() {
+    if (this.muted) return;
+    // Punchy sub-bass drop + rising 16-bit monster sting that cuts right through body-check SFX & BGM!
+    this.tone(75, 48, 0.55, 'sine', 0.28, 0.0);
+    this.tone(110, 165, 0.28, 'sawtooth', 0.20, 0.02);
+    this.tone(165, 247, 0.30, 'square', 0.14, 0.14);
+    this.tone(247, 330, 0.36, 'sawtooth', 0.18, 0.26);
+    this.noise(0.30, 480, 'lowpass', 0.16, 0.02);
+
+    const playBuffer = (buf) => {
+      if (this.muted || !buf) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      if (this.brendanVoiceSource) {
+        try {
+          this.brendanVoiceSource.stop();
+        } catch {
+          // already stopped
+        }
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(1.0, ctx.currentTime);
+      src.connect(gain);
+      gain.connect(ctx.destination);
+      this.brendanVoiceSource = src;
+      src.onended = () => {
+        if (this.brendanVoiceSource === src) this.brendanVoiceSource = null;
+      };
+      src.start();
+    };
+
+    if (this.brendanVoiceBuffer) {
+      playBuffer(this.brendanVoiceBuffer);
+      return;
+    }
+
+    // If not preloaded yet, fetch & play immediately once decoded!
+    this.preloadBrendanVoice().then(() => {
+      if (this.brendanVoiceBuffer) playBuffer(this.brendanVoiceBuffer);
+    });
+  }
+
   playMenuSelect() {
     this.tone(520, 780, 0.08, 'square', 0.10);
   }
@@ -495,8 +543,32 @@ class SoundEngine {
     }
   }
 
+  async preloadBrendanVoice() {
+    if (this.brendanVoiceLoading || this.brendanVoiceBuffer || typeof fetch === 'undefined') return;
+    const ctx = this.ensureContext(true);
+    if (!ctx) return;
+    this.brendanVoiceLoading = true;
+    try {
+      const candidates = getAudioCandidates('./assets/audio/eyes-of-brendan', supportsOggVorbis());
+      for (const url of candidates) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const arr = await res.arrayBuffer();
+          this.brendanVoiceBuffer = await decodeAudioBuffer(ctx, arr);
+          return;
+        } catch {
+          // Try next audio format candidate (.mp3 fallback for Safari)
+        }
+      }
+    } finally {
+      this.brendanVoiceLoading = false;
+    }
+  }
+
   async preloadBootVoice() {
     this.preloadBootChants();
+    this.preloadBrendanVoice();
     if (this.bootVoiceLoading || this.bootVoiceBuffer || typeof fetch === 'undefined') return;
     const ctx = this.ensureContext(true);
     if (!ctx) return;

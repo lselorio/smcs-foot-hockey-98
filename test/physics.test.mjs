@@ -13,20 +13,20 @@ import {
   stepBallPhysics,
 } from '../src/physics.js';
 import { FootHockeyGame } from '../src/game.js';
-import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=22';
+import { CLASSMATES, UNIFORM_COLORS, draftRecessTeams, resolveUniformKit } from '../src/roster.js?v=23';
 import { SICUT_CERVUS_SCORE } from '../src/music/sicut-cervus.js';
 import {
   TEACHER_PROFILES,
   createYardDutySchedule,
   createYardTeacher,
   updateYardTeacher,
-} from '../src/teachers.js?v=22';
+} from '../src/teachers.js?v=23';
 import { GLORIA_VIII_SCORE } from '../src/music/gloria-viii.js';
 import { SALVE_REGINA_SCORE } from '../src/music/salve-regina.js';
 import { WIDOR_TOCCATA_SCORE } from '../src/music/widor-toccata.js';
 import { MARCELLI_AMEN_SCORE, MARCELLI_AMEN_TIMING } from '../src/music/marcelli-amen.js';
 import { ChiptuneChoirPlayer } from '../src/music-player.js';
-import { BOOT_CHANTS, getAudioCandidates, getAudioFormatOrder, sound } from '../src/audio.js?v=16';
+import { BOOT_CHANTS, getAudioCandidates, getAudioFormatOrder, sound } from '../src/audio.js?v=23';
 import {
   computeStickVector,
   getUtilityButtonsForState,
@@ -1706,4 +1706,104 @@ test('yard-duty teachers rotate per recess, deflect ball in play, walk dog, watc
   game.toggleTeachers();
   assert.equal(game.teachersEnabled, true);
   assert.ok(game.yardTeacher, 'Re-enabling Yard Duty should spawn a teacher again');
+});
+
+test('Eyes of Brendan: activates for 15s on body-check or goal, boosts stats, allows open-court checks, and restores cleanly', () => {
+  const game = new FootHockeyGame();
+  game.startNewMatch(false, {
+    homeNames: ['BRENDAN', 'BLAIR', 'STEVE', 'LOWELL'],
+    awayNames: ['PONESSE', 'DEREK', 'KWONG', 'MASANGKAY'],
+  });
+  game.state = 'PLAYING';
+  game.weather = 'clear'; // Clear day: checks normally legal ONLY along the left wall!
+
+  const brendan = game.players.find((p) => p.name === 'BRENDAN');
+  const ponesse = game.players.find((p) => p.name === 'PONESSE');
+  const derek = game.players.find((p) => p.name === 'DEREK');
+  const baseSpeed = brendan.stats.speed;
+  const baseKick = brendan.stats.kick;
+
+  // 1) Getting body-checked along the left wall awakens THE EYES OF BRENDAN for 15s (900 frames)!
+  brendan.x = 42;
+  brendan.y = 220;
+  ponesse.x = 54;
+  ponesse.y = 220;
+  ponesse.stealCooldown = 0;
+  game.callouts = [];
+  game.attemptSteal(ponesse);
+  assert.equal(brendan.eyesTimer, 900, 'Body-checking Brendan should activate 15s (900 frames) of Eyes of Brendan');
+  assert.ok(brendan.stats.speed >= 2.0 && brendan.stats.kick >= 6.0, 'Eyes of Brendan should turn Brendan into a monster');
+  assert.ok(brendan.stunTimer <= 8, 'Activated Brendan should shrug off stun immediately');
+  assert.ok(
+    game.callouts.some((c) => c.text.includes('EYES OF') && c.text.includes('BRENDAN')),
+    'Should display THE EYES OF BRENDAN! callout'
+  );
+
+  // 2) While activated, Brendan can body-check ANYWHERE on a clear day (center court!)
+  brendan.stunTimer = 0;
+  brendan.stealCooldown = 0;
+  brendan.x = 260;
+  brendan.y = 240;
+  derek.x = 272;
+  derek.y = 240;
+  derek.stunTimer = 0;
+  game.attemptSteal(brendan);
+  assert.ok(derek.stunTimer > 30, 'Activated Brendan should be able to body-check opponents anywhere on a clear day');
+
+  // 3) Anyone trying to body-check activated Brendan bounces right off!
+  ponesse.x = 42;
+  ponesse.y = 220;
+  ponesse.stunTimer = 0;
+  ponesse.stealCooldown = 0;
+  brendan.x = 52;
+  brendan.y = 220;
+  game.attemptSteal(ponesse);
+  assert.ok(ponesse.stunTimer > 0, 'Hitter trying to check activated Brendan should bounce off stunned');
+  assert.equal(brendan.stunTimer, 0, 'Activated Brendan should be immune to body checks');
+
+  // 4) Expiring eyesTimer restores Brendan cleanly to his base stats
+  brendan.eyesTimer = 1;
+  game.update();
+  assert.equal(brendan.eyesTimer, 0);
+  assert.equal(brendan.stats.speed, baseSpeed, 'Speed should restore to base stat when Eyes expire');
+  assert.equal(brendan.stats.kick, baseKick, 'Kick should restore to base stat when Eyes expire');
+
+  // 5) Scoring a goal ALSO activates Eyes of Brendan and persists through post-goal restart!
+  game.ball.lastTouchTeam = 'home';
+  game.ball.lastTouchPlayer = brendan;
+  game.handleGoalScored('home', 'top_yellow');
+  assert.equal(brendan.eyesTimer, 900, 'Scoring a goal should activate Eyes of Brendan');
+  game.startPostGoalRestart('away');
+  assert.equal(brendan.eyesTimer, 900, 'Eyes of Brendan should survive the post-goal restart so he gets the full 15s');
+
+  // 6) Getting poke-stolen on a clear day in open court has a small chance (~20%) to trigger Eyes of Brendan!
+  game.state = 'PLAYING';
+  game.weather = 'clear';
+  let triggeredOnSteal = false;
+  for (let attempt = 0; attempt < 40 && !triggeredOnSteal; attempt++) {
+    brendan.eyesTimer = 0;
+    brendan.stats = { ...brendan.baseStats };
+    brendan.stunTimer = 0;
+    brendan.x = 260;
+    brendan.y = 240;
+    ponesse.x = 250;
+    ponesse.y = 240;
+    ponesse.stunTimer = 0;
+    ponesse.stealCooldown = 0;
+    game.ball.owner = brendan;
+    game.ball.x = brendan.x;
+    game.ball.y = brendan.y;
+    game.ball.z = 2;
+    game.attemptSteal(ponesse);
+    if (brendan.eyesTimer === 900) triggeredOnSteal = true;
+  }
+  assert.equal(triggeredOnSteal, true, 'Poke-stealing the ball from Brendan should sometimes trigger Eyes of Brendan');
+
+  // 7) Mastered neural announcer voice assets exist in both OGG and MP3 (Safari-compatible!)
+  const rootDir = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+  for (const ext of ['ogg', 'mp3']) {
+    const voicePath = resolve(rootDir, `assets/audio/eyes-of-brendan.${ext}`);
+    assert.ok(existsSync(voicePath), `Expected mastered eyes-of-brendan.${ext} asset`);
+    assert.ok(statSync(voicePath).size > 4000, `eyes-of-brendan.${ext} should be a real audio file`);
+  }
 });

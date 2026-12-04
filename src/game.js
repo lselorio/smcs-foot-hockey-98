@@ -1,15 +1,15 @@
 import { MATCH, PHYSICS, RECESS_PERIODS, SCREEN_H, SCREEN_W, SHOT, VIEW_H } from './constants.js';
 import { createBond66Court } from './courts.js';
-import { createCornerBasketballGames, updateCornerBasketball } from './basketball.js?v=22';
+import { createCornerBasketballGames, updateCornerBasketball } from './basketball.js?v=23';
 import {
   clearTeacherFromFaceoff,
   createYardDutySchedule,
   createYardTeacher,
   notifyTeacherCommotion,
   updateYardTeacher,
-} from './teachers.js?v=22';
-import { CLASSMATES, TEAMS, buildCustomTeams, draftRecessTeams } from './roster.js?v=22';
-import { MUSIC_TRACKS, pickBootChant, sound } from './audio.js?v=16';
+} from './teachers.js?v=23';
+import { CLASSMATES, TEAMS, buildCustomTeams, draftRecessTeams } from './roster.js?v=23';
+import { MUSIC_TRACKS, pickBootChant, sound } from './audio.js?v=23';
 import { MARCELLI_AMEN_TIMING } from './music/marcelli-amen.js';
 import {
   catchBall,
@@ -21,7 +21,7 @@ import {
   recordBallTouch,
   stepBallPhysics,
 } from './physics.js';
-import { updateGoalie, updateSkaterAI } from './ai.js?v=22';
+import { updateGoalie, updateSkaterAI } from './ai.js?v=23';
 
 function createEmptyTeamStats() {
   return {
@@ -274,6 +274,8 @@ export class FootHockeyGame {
           gingerTimer: 0,
           flinchTimer: 0,
           squealing: false,
+          eyesTimer: 0,
+          baseStats: { ...tmpl.stats },
           animOffset: idx * 1.7,
           matchStats: { goals: 0, assists: 0, shots: 0, passes: 0, catches: 0, checks: 0, saves: 0 },
         });
@@ -1288,6 +1290,13 @@ export class FootHockeyGame {
       if (this.stateTimer <= 0 && (input.startPressed || input.kickPressed || input.passPressed || autoNext)) {
         this.period++;
         this.clockFrames = this.getCurrentPeriodInfo().seconds * 60;
+        // Clear any lingering Eyes of Brendan boost between recess periods
+        for (const p of this.players) {
+          if (p.eyesTimer > 0) {
+            p.eyesTimer = 0;
+            if (p.baseStats) p.stats = { ...p.baseStats };
+          }
+        }
         // Rotate to a different unnamed yard-duty teacher for the new recess period (if enabled in Options)!
         if (this.teachersEnabled) {
           const sched = this.yardDutySchedule || createYardDutySchedule();
@@ -1425,6 +1434,15 @@ export class FootHockeyGame {
       if (p.cageKickCooldown > 0) p.cageKickCooldown--;
       if (p.gingerTimer > 0) p.gingerTimer--;
       if (p.flinchTimer > 0) p.flinchTimer--;
+      if (p.eyesTimer > 0) {
+        p.eyesTimer--;
+        if (this.tick % 4 === 0) {
+          this.spawnParticles(p.x, p.y - 12, this.tick % 8 === 0 ? '#ff2a2a' : '#ff8c2e', 1);
+        }
+        if (p.eyesTimer === 0 && p.baseStats) {
+          p.stats = { ...p.baseStats };
+        }
+      }
 
       // Even when player-controlled, Istvan visibly braces & sweats when close to the ball or facing a fast shot!
       if (p.scaredOfBall && p.role !== 'G' && p.stunTimer <= 0 && !this.isDemo && p.id === this.controlledId) {
@@ -1942,6 +1960,28 @@ export class FootHockeyGame {
     return best;
   }
 
+  activateBrendanEyes(p) {
+    if (!p || !p.eyesOfBrendan) return false;
+    if (!p.baseStats) p.baseStats = { ...p.stats };
+    p.eyesTimer = 900; // 15 seconds of unstoppable monster mode at 60fps!
+    p.stats = {
+      speed: 2.08,
+      kick: 6.0,
+      control: 0.90,
+      hands: 0.90,
+      reflex: 0.90,
+      checking: 1.25,
+    };
+    if (p.stunTimer > 8) p.stunTimer = 8;
+    p.cryTimer = 0;
+    this.screenShake = Math.max(this.screenShake, 8);
+    sound.playBrendanEyes();
+    this.spawnParticles(p.x, p.y - 10, '#ff2a2a', 14);
+    this.spawnParticles(p.x, p.y - 10, '#ffe84d', 8);
+    this.addCallout(p.x, p.y - 24, 'THE EYES OF\nBRENDAN!', '#ff3838', 96);
+    return true;
+  }
+
   attemptSteal(p) {
     if (p.stunTimer > 0) return;
     p.kickTimer = 10;
@@ -1952,14 +1992,14 @@ export class FootHockeyGame {
 
     const { ball } = this;
 
-    // === BODY CHECK! Legal along the left wall of 66 Bond, and EVERYWHERE when snowing! ===
+    // === BODY CHECK! Legal along the left wall of 66 Bond, EVERYWHERE when snowing, OR anytime during Eyes of Brendan! ===
     const oppTeam = p.team === 'home' ? 'away' : 'home';
     const targetOpp = this.findNearestPlayer(p.x, p.y, oppTeam, true);
     if (
       targetOpp &&
       targetOpp.stunTimer <= 0 &&
       Math.hypot(targetOpp.x - p.x, targetOpp.y - p.y) <= 22 &&
-      (this.isBodyCheckLegal(targetOpp.x, targetOpp.y) || this.isBodyCheckLegal(p.x, p.y))
+      (p.eyesTimer > 0 || this.isBodyCheckLegal(targetOpp.x, targetOpp.y) || this.isBodyCheckLegal(p.x, p.y))
     ) {
       const dx = targetOpp.x - p.x;
       const dy = targetOpp.y - p.y;
@@ -1967,10 +2007,23 @@ export class FootHockeyGame {
       const nx = dx / dist;
       const ny = dy / dist;
 
+      // Activated Brendan is an immovable freight train — anyone trying to check him bounces right off!
+      if (targetOpp.eyesTimer > 0 && p.eyesTimer <= 0) {
+        p.vx = -nx * 3.4;
+        p.vy = -ny * 3.4;
+        p.stunTimer = 28;
+        p.stunDir = nx >= 0 ? -1 : 1;
+        this.screenShake = 5;
+        sound.playBodyCheck();
+        this.spawnParticles(targetOpp.x, targetOpp.y - 8, '#ff2a2a', 10);
+        this.addCallout(targetOpp.x, targetOpp.y - 20, 'BOUNCED OFF!', '#ff6d2e');
+        return;
+      }
+
       // Checking attribute governs knockback power, stun duration, hit resistance & left-wall flex!
       const hitterChk = p.stats.checking ?? 0.80;
       const victimChk = targetOpp.stats.checking ?? 0.80;
-      const impact = Math.max(0.55, Math.min(1.45, 0.88 + (hitterChk - victimChk) * 0.65 + (hitterChk - 0.78) * 0.50));
+      const impact = Math.max(0.55, Math.min(1.65, 0.88 + (hitterChk - victimChk) * 0.65 + (hitterChk - 0.78) * 0.50));
 
       targetOpp.vx = nx * (4.2 * impact);
       targetOpp.vy = ny * (4.2 * impact);
@@ -1997,12 +2050,20 @@ export class FootHockeyGame {
       if (nearLeftWall && (targetOpp.x <= this.court.bounds.left + 22 || nx < -0.15)) {
         this.triggerLeftWallGive(targetOpp.y, Math.min(1.2, impact));
       }
-      this.spawnParticles(targetOpp.x, targetOpp.y, startedCrying ? '#6fd6ff' : this.weather === 'snow' ? '#ffffff' : '#ffe84d', 12);
+      this.spawnParticles(targetOpp.x, targetOpp.y, startedCrying ? '#6fd6ff' : p.eyesTimer > 0 ? '#ff2a2a' : this.weather === 'snow' ? '#ffffff' : '#ffe84d', 12);
       this.addCallout(
         targetOpp.x,
         targetOpp.y - 18,
-        startedCrying ? 'WAHHH!!' : targetOpp.staysDown ? 'OW!! STILL DOWN!' : nearLeftWall ? 'BOARDED!' : 'BODY CHECK!',
-        startedCrying ? '#6fd6ff' : '#ff6d2e'
+        startedCrying
+          ? 'WAHHH!!'
+          : targetOpp.staysDown
+          ? 'OW!! STILL DOWN!'
+          : p.eyesTimer > 0
+          ? 'CRUSHED!'
+          : nearLeftWall
+          ? 'BOARDED!'
+          : 'BODY CHECK!',
+        startedCrying ? '#6fd6ff' : p.eyesTimer > 0 ? '#ff3838' : '#ff6d2e'
       );
       notifyTeacherCommotion(this.yardTeacher, targetOpp.x, targetOpp.y, this);
 
@@ -2015,6 +2076,11 @@ export class FootHockeyGame {
         ball.vz = 1.8;
         ball.pickupCooldown = 8;
         recordBallTouch(ball, p);
+      }
+
+      // Hidden Easter egg: body-checking Brendan awakens "THE EYES OF BRENDAN"!
+      if (targetOpp.eyesOfBrendan && targetOpp.eyesTimer <= 0) {
+        this.activateBrendanEyes(targetOpp);
       }
       return;
     }
@@ -2044,6 +2110,10 @@ export class FootHockeyGame {
         this.stats[p.team].steals++;
         this.spawnParticles(ball.x, ball.y, '#ffe84d', 6);
         this.addCallout(p.x, p.y - 16, 'STEAL!', '#48b8ff');
+        // Small chance (~20%) that getting stripped makes Brendan furious -> "THE EYES OF BRENDAN"!
+        if (victim.eyesOfBrendan && victim.eyesTimer <= 0 && Math.random() < 0.2) {
+          this.activateBrendanEyes(victim);
+        }
       }
     } else if (!ball.owner && ball.z < 9) {
       launchBall(ball, p, p.facingX, p.facingY, 3.6, 1.1);
@@ -2211,6 +2281,10 @@ export class FootHockeyGame {
     sound.playGoalHorn();
     if (stolenGoal) {
       sound.playSqueal();
+    }
+    // Hidden Easter egg: scoring a goal awakens "THE EYES OF BRENDAN" (12s timer begins once play resumes)!
+    if (this.lastScorer?.eyesOfBrendan) {
+      this.activateBrendanEyes(this.lastScorer);
     }
     this.spawnParticles(this.ball.x, this.ball.y, '#ffe84d', 18);
     this.spawnParticles(this.ball.x, this.ball.y, team === 'home' ? '#ff7090' : '#48c6ff', 14);

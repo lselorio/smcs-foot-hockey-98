@@ -1,6 +1,6 @@
 import { HUD_H, MATCH, PALETTE, PHYSICS, RECESS_PERIODS, SCREEN_H, SCREEN_W, SHOT, VIEW_H } from './constants.js';
 import { DEFAULT_COURT } from './courts.js';
-import { CLASSMATES, TEAMS } from './roster.js?v=22';
+import { CLASSMATES, TEAMS } from './roster.js?v=23';
 import {
   drawGoalie,
   drawPassTargetMarker,
@@ -10,17 +10,17 @@ import {
   drawSpectator,
   drawStarRing,
   drawTennisBall,
-} from './sprites.js?v=22';
+} from './sprites.js?v=23';
 import { drawSpinningSmcsCrest } from './smcs-crest.js';
-import { sound } from './audio.js?v=16';
+import { sound } from './audio.js?v=23';
 import { MARCELLI_AMEN_TIMING } from './music/marcelli-amen.js';
 import {
   HOOPS_TEAM_STYLE,
   drawBasketball,
   drawCornerBasketballCourt,
   drawCornerBasketballHoop,
-} from './basketball.js?v=22';
-import { drawScruffyDog, drawYardTeacher } from './teachers.js?v=22';
+} from './basketball.js?v=23';
+import { drawScruffyDog, drawYardTeacher } from './teachers.js?v=23';
 
 // Pre-generate deterministic asphalt grit specks across the larger 66 Bond blacktop!
 const ASPHALT_SPECKS = [];
@@ -1066,6 +1066,7 @@ function renderGoalBanner(ctx, game) {
       gingerTimer: 0,
       flinchTimer: 0,
       squealing: isStolen,
+      eyesTimer: scorer.eyesTimer || 0,
       diveTimer: 0,
       diveDir: 0,
       jacketTimer: 0,

@@ -1,5 +1,5 @@
 import { PALETTE, GOAL } from './constants.js';
-import { UNIFORM_COLORS, resolveUniformKit } from './roster.js?v=22';
+import { UNIFORM_COLORS, resolveUniformKit } from './roster.js?v=23';
 
 // Crisp 5x7 16-bit arcade pixel font (uppercase, digits, punctuation)
 const FONT_5X7 = {
@@ -282,6 +282,7 @@ export function drawSkater(ctx, p, team, tick, uniformMode = 'default') {
   const isDress = uniformMode === 'dress';
   const isCrying = p.cryTimer > 0;
   const isStunned = p.stunTimer > 0;
+  const hasEyes = p.eyesTimer > 0;
   const isFlinching = !isStunned && !isCrying && p.flinchTimer > 0;
   const isGinger = !isStunned && !isCrying && (p.gingerTimer > 0 || isFlinching);
   const effectiveStride = isGinger ? stride * 0.45 : stride;
@@ -291,6 +292,26 @@ export function drawSkater(ctx, p, team, tick, uniformMode = 'default') {
   ctx.beginPath();
   ctx.ellipse(x, y + 2, isCrying ? 8 : isStunned ? 9 : p.beefy ? 8 : p.thin ? 5 : 6, p.beefy ? 3.5 : 3, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Pulsing fiery crimson aura + flames when "THE EYES OF BRENDAN" are activated (visible from EVERY angle!)
+  if (hasEyes) {
+    const pulse = Math.floor(tick / 4) % 2 === 0 ? 1 : 0;
+    const flick = Math.floor(tick / 3) % 3;
+    ctx.fillStyle = pulse ? 'rgba(255, 34, 34, 0.42)' : 'rgba(255, 130, 24, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(x, y - 11 - (p.tall ? 2 : 0), 11 + pulse, 14 + pulse, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Crackling 16-bit flame licks rising around head & shoulders
+    const flameBaseY = y - 22 - (p.tall ? 2 : 0);
+    ctx.fillStyle = '#ff3838';
+    ctx.fillRect(x - 7, flameBaseY + 3 - flick, 2, 4);
+    ctx.fillRect(x + 6, flameBaseY + 2 + (flick % 2), 2, 4);
+    ctx.fillRect(x - 2 + flick, flameBaseY - 4 - pulse, 3, 3);
+    ctx.fillStyle = '#ffe84d';
+    ctx.fillRect(x - 6, flameBaseY + 4 - flick, 1, 2);
+    ctx.fillRect(x + 6, flameBaseY + 3, 1, 2);
+    ctx.fillRect(x - 1 + flick, flameBaseY - 3 - pulse, 1, 2);
+  }
 
   // If crying (Chung quirk!), sit upright on the blacktop sobbing; otherwise tilt/sprawl when stunned, or cringe back if flinching!
   ctx.save();
@@ -521,7 +542,21 @@ export function drawSkater(ctx, p, team, tick, uniformMode = 'default') {
 
   // Face (eyes + optional 16-bit glasses when facing down/side; hair back when facing up)
   if (!facingUp) {
-    if (p.squealing) {
+    if (hasEyes) {
+      // THE EYES OF BRENDAN: blazing crimson eyes with pulsing white-gold glare!
+      const ex1 = x - 3 + (flipX > 0 ? 0 : -1);
+      const ex2 = x + 1 + (flipX > 0 ? 1 : 0);
+      const glare = Math.floor(tick / 4) % 2 === 0;
+      ctx.fillStyle = '#ff1e1e';
+      ctx.fillRect(ex1, hy + 1, 2, 2);
+      ctx.fillRect(ex2, hy + 1, 2, 2);
+      ctx.fillStyle = glare ? '#fff480' : '#ff9a3c';
+      ctx.fillRect(ex1 + (flipX > 0 ? 1 : 0), hy + 2, 1, 1);
+      ctx.fillRect(ex2 + (flipX > 0 ? 1 : 0), hy + 2, 1, 1);
+      // Fierce clenched jaw line
+      ctx.fillStyle = '#12151f';
+      ctx.fillRect(x - 1, hy + 4, 3, 1);
+    } else if (p.squealing) {
       // Ecstatic squinting joy eyes + wide open-mouth squeal (Avery stolen-goal celebration!)
       ctx.fillStyle = '#12151f';
       ctx.fillRect(x - 3, hy + 2, 2, 1);

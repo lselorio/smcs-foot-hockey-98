@@ -272,6 +272,7 @@ export const CLASSMATES = [
     hairStyle: 'messy',
     sneakers: '#232836',
     gloveColor: '#7a3f1a',
+    eyesOfBrendan: true,   // Hidden Easter egg: scoring or getting checked activates "THE EYES OF BRENDAN"!
     stats: { speed: 1.56, kick: 4.45, control: 0.64, hands: 0.62, reflex: 0.62, checking: 1.00 },
   },
   {

@@ -4,10 +4,12 @@
 
 ## Upcoming Features & Ideas
 
-1. **Multi-Sport SMCS '98 Family** *(isolated sibling repos sharing the SMCS universe & *"In Ludo Est!"* intro)*
+1. **Recess 98 Umbrella (Multi-Sport SMCS '98 Family)** *(select between recess games sharing the SMCS universe & *"In Ludo Est!"* intro)*
    - **66 Bond Recess Games:**
+     - **Foot Hockey 98** *(this repo — playable now!)*
      - **Elimination 98** *(separate repo in progress)* — Classic St. Mike's schoolyard basketball elimination game on 66 Bond's hoops.
      - **Touch Football** — Schoolyard touch football across 66 Bond.
+     - **British Bulldog** — Classic schoolyard gauntlet across 66 Bond: sprint wall-to-wall past the bulldogs in the middle without getting brought down and joining their swarm.
    - **Gym 98** *(lower priority — single indoor multi-sport game with two venues: **Metro United** & **The Small Gym**)*:
      - **Indoor Soccer**
      - **European Handball**

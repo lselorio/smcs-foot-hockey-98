@@ -284,6 +284,19 @@ export function updateSkaterAI(p, game) {
     const goalDy = attackNet.centerY - p.y;
     const distToGoal = Math.hypot(goalDx, goalDy);
 
+    // Quirk: Activated "EYES OF BRENDAN" unleashes blistering monster shots from way out!
+    if (p.eyesTimer > 0 && distToGoal < 195 && p.aiDecisionCooldown <= 0) {
+      const cornerOffset = (Math.random() > 0.5 ? 1 : -1) * (attackNet.span * 0.25);
+      const aimX = attackNet.centerX + (-attackNet.normalY) * cornerOffset - p.x;
+      const aimY = attackNet.centerY + attackNet.normalX * cornerOffset - p.y;
+      const loft = attackNet.maxZ > 22 ? 2.4 : 1.5;
+      const beastSpeed = p.stats.kick * 1.15;
+      launchBall(ball, p, aimX, aimY, beastSpeed, loft, { shotPower: beastSpeed, kickTimer: 15 });
+      p.aiDecisionCooldown = 34;
+      game.onKickEffect(p.x, p.y, 'BEAST SHOT!', '#ff3838', true);
+      return;
+    }
+
     // Quirk: Arpad loves ripping booming, laser-accurate shots from way out!
     if (p.longBomber && distToGoal < 285 && p.aiDecisionCooldown <= 0) {
       const cornerOffset = (Math.random() > 0.5 ? 1 : -1) * (attackNet.span * 0.24);
@@ -525,16 +538,17 @@ export function updateSkaterAI(p, game) {
         game.attemptSteal(p);
       }
     } else {
-      steerToward(p, ball.x, ball.y, 0.96, isSnow);
+      steerToward(p, ball.x, ball.y, p.eyesTimer > 0 ? 1.08 : 0.96, isSnow);
 
       if (
         ball.owner &&
         ball.owner.team !== p.team &&
         !ball.owner.holdingBall &&
-        distToBall < 18 &&
+        distToBall < (p.eyesTimer > 0 ? 22 : 18) &&
         p.stealCooldown <= 0
       ) {
-        const checkChance = game.isBodyCheckLegal(ball.owner.x, ball.owner.y) ? 0.12 : 0.07;
+        const checkChance =
+          p.eyesTimer > 0 ? 0.28 : game.isBodyCheckLegal(ball.owner.x, ball.owner.y) ? 0.12 : 0.07;
         if (Math.random() < checkChance) {
           game.attemptSteal(p);
         }
