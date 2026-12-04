@@ -10,6 +10,8 @@
      - **Elimination 98** *(separate repo in progress)* — Classic St. Mike's schoolyard basketball elimination game on 66 Bond's hoops.
      - **Touch Football** — Schoolyard touch football across 66 Bond.
      - **British Bulldog** — Classic schoolyard gauntlet across 66 Bond: sprint wall-to-wall past the bulldogs in the middle without getting brought down and joining their swarm.
+     - **Wall Ball** — Classic brick-wall tennis ball game on 66 Bond: throw against the wall, catch cleanly, and sprint to touch the wall before getting pegged if you bobble it.
+     - **Red Ass** — Classic Canadian schoolyard tennis-ball wall game on 66 Bond (with the dreaded wall-facing firing squad when you get burned!).
    - **Gym 98** *(lower priority — single indoor multi-sport game with two venues: **Metro United** & **The Small Gym**)*:
      - **Indoor Soccer**
      - **European Handball**
@@ -29,7 +31,7 @@
 ## Completed Milestones
 
 5. ~~**Hidden Classmate Personality Quirks & Easter Eggs**~~ *(Done)*
-   - Undisclosed classmate quirks discovered in play: **Adam** cherry-picks instead of defending; **Daniel** hogs the ball and sprawls flat on the blacktop when checked; **Istvan** tiptoes gingerly toward the ball with guard arms & sweat drop and flinches from hard shots; **Arpad** rips laser-accurate `LONG BOMB!` shots from deep; **Chung** sometimes sits upright sobbing with pixel tears when checked; **Avery** crashes and kicks the right-wall wire cage during scrambles or incoming shots to try to steal a phantom goal (`GOAL?!` + squealing celebration + high-pitched 16-bit squeal SFX).
+   - Undisclosed classmate quirks discovered in play: **Adam** cherry-picks instead of defending; **Daniel** hogs the ball and sprawls flat on the blacktop when checked; **Istvan** tiptoes gingerly toward the ball with guard arms & sweat drop and flinches from hard shots; **Arpad** rips laser-accurate `LONG BOMB!` shots from deep; **Chung** sometimes sits upright sobbing with pixel tears when checked; **Avery** crashes and kicks the right-wall wire cage during scrambles or incoming shots to try to steal a phantom goal (`GOAL?!` + squealing celebration + high-pitched 16-bit squeal SFX); **Brendan** awakens **"THE EYES OF BRENDAN!"** (15s monster mode with blazing red eyes, flames, open-court checks, check immunity, and mastered booming announcer voice) when he scores, gets body-checked, or occasionally gets poke-stolen.
 
 6. ~~**Unnamed Yard-Duty Teachers (`YARD DUTY` Toggle in Options)**~~ *(Done)*
    - 4 recognizable unnamed SMCS teachers rotate 1 per recess along the bottom/left/top-left periphery (with winter overcoats & scarves on Snow Day): **M. L. Rouselle** (`"HEY! THIS IS NOT A FISH MARKET!"`), **M. D. Rouselle** walking his scruffy white dog on a leash (`WOOF!`), **Mr. Cara** watching corner hoops and muttering (`"IT FEELS LIKE A TERRA ORBIS DAY!"` / `"DODGEBALL AFTER RECESS!"`), and **Mr. Sowerby** hounding Istvan from the sideline (`"I DON'T CARE IF IT'S IN SANSKRIT! HAND IT IN!"`, `"ISTVAN, NAME 3 CITRUS FRUITS..."` → `"ORANGE, LEMON... APPLE PIE!"`).
